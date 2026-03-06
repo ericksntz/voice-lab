@@ -72,32 +72,55 @@ app.post("/generate", async (req, res) => {
 
 app.get("/test", async (req, res) => {
   try {
+
+    const text = "Teste de voz";
+    const voice_id = "21m00Tcm4TlvDq8ikWAM";
+
+    const settings = {
+      stability: 0.5,
+      similarity_boost: 0.7,
+      style: 0.3,
+      use_speaker_boost: true
+    };
+
     const response = await axios.post(
-  `https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
-  {
-    text,
-    voice_settings: settings
-  },
-  {
-    headers: {
-      "xi-api-key": process.env.ELEVEN_API_KEY,
-      "Content-Type": "application/json"
-    },
-    responseType: "arraybuffer",
-    maxBodyLength: Infinity
-  }
-);
+      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
+      {
+        text,
+        voice_settings: settings
+      },
+      {
+        headers: {
+          "xi-api-key": process.env.ELEVEN_API_KEY,
+          "Content-Type": "application/json"
+        },
+        responseType: "arraybuffer"
+      }
+    );
 
     res.set({
-      "Content-Type": "audio/mpeg",
-      "Content-Disposition": "attachment; filename=teste.mp3"
+      "Content-Type": "audio/mpeg"
     });
 
     res.send(response.data);
 
   } catch (error) {
-    console.error(error.response?.data || error.message);
-    res.status(500).json({ error: "Erro no teste" });
+
+    let errorMessage = error.message;
+
+    if (error.response?.data) {
+      try {
+        errorMessage = Buffer.from(error.response.data).toString();
+      } catch {}
+    }
+
+    console.error("ERRO REAL:", errorMessage);
+
+    res.status(500).json({
+      error: "Erro no teste",
+      details: errorMessage
+    });
+
   }
 });
 
