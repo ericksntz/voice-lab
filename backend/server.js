@@ -24,7 +24,17 @@ app.get("/", (req, res) => {
 // 🔥 ROTA PARA GERAR ÁUDIO
 app.post("/generate", async (req, res) => {
   try {
-    const { text, voice_id, settings } = req.body;
+
+    const text = req.body.text;
+
+    const voice_id = req.body.voice_id || req.body.voiceId;
+
+    const settings = req.body.settings || {
+      stability: req.body.stability ?? 0.5,
+      similarity_boost: req.body.similarity_boost ?? 0.7,
+      style: req.body.style ?? 0.3,
+      use_speaker_boost: req.body.use_speaker_boost ?? true
+    };
 
     const response = await axios.post(
       `https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
@@ -43,38 +53,40 @@ app.post("/generate", async (req, res) => {
 
     res.set({
       "Content-Type": "audio/mpeg",
-      "Content-Disposition": "attachment; filename=locucao.mp3"
+      "Content-Disposition": "attachment; filename=voice.mp3"
     });
 
     res.send(response.data);
 
   } catch (error) {
-    console.error(error.response?.data || error.message);
-    res.status(500).json({ error: "Erro ao gerar áudio" });
+
+    console.error("ERRO:", error.response?.data || error.message);
+
+    res.status(500).json({
+      error: "Erro ao gerar áudio",
+      details: error.response?.data || error.message
+    });
+
   }
 });
 
 app.get("/test", async (req, res) => {
   try {
     const response = await axios.post(
-      `https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM`,
-      {
-        text: "Olá Erick, seu Voice Lab está funcionando.",
-        voice_settings: {
-          stability: 0.5,
-          similarity_boost: 0.7,
-          style: 0.3,
-          use_speaker_boost: true
-        }
-      },
-      {
-        headers: {
-          "xi-api-key": process.env.ELEVEN_API_KEY,
-          "Content-Type": "application/json"
-        },
-        responseType: "arraybuffer"
-      }
-    );
+  `https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
+  {
+    text,
+    voice_settings: settings
+  },
+  {
+    headers: {
+      "xi-api-key": process.env.ELEVEN_API_KEY,
+      "Content-Type": "application/json"
+    },
+    responseType: "arraybuffer",
+    maxBodyLength: Infinity
+  }
+);
 
     res.set({
       "Content-Type": "audio/mpeg",
