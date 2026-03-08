@@ -56,7 +56,11 @@ app.post("/generate", async (req, res) => {
       "Content-Disposition": "attachment; filename=voice.mp3"
     });
 
-    res.send(response.data);
+    const base64Audio = Buffer.from(response.data).toString("base64");
+
+    res.json({
+      audio: base64Audio
+    });
 
   } catch (error) {
 
